@@ -1,0 +1,11 @@
+[*.{ cs , vb }]
+# Enforce private member fields to start with an underscore.
+dotnet_nameing_rule.private_members_with_underscore.symbols = private_members
+dotnet_naming_rule.private_members_with_underscore.style = prefix_underscore
+dotnet_naming_rule.private_members_with_underscore.severity = suggestion
+
+dotnet_naming_symbols.private_members.applicable_kinds = field
+dotnet_naming_symbols.private_members.applicable_accessibilities = private
+
+dotnet_naming_style.prefix_underscore.capitalization = camel_case
+dotnet_nameing_style.prefix_underscore.required_prefix = _

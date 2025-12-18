@@ -1,4 +1,5 @@
 using AuctionService.Data;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args); // Create a builder for the web application.
@@ -11,6 +12,24 @@ builder.Services.AddDbContext<AuctionDbContext>(opt => // Configure your databas
     opt.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")); // Example for PostgreSQL
 });
 builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies()); // Add AutoMapper for object mapping.
+builder.Services.AddMassTransit(x =>
+{
+    x.AddEntityFrameworkOutbox<AuctionDbContext>(o =>
+    {
+       o.QueryDelay = TimeSpan.FromSeconds(10); // Set the query delay for the outbox
+       o.UsePostgres(); // Use PostgreSQL for the outbox
+       o.UseBusOutbox(); // Enable bus outbox 
+    });
+
+    x.AddConsumersFromNamespaceContaining<AuctionService.Consumers.AuctionCreatedFaultConsumer>(); // Register consumers from the specified namespace
+
+    x.SetEndpointNameFormatter(new KebabCaseEndpointNameFormatter(false)); // Set endpoint name formatter
+
+    x.UsingRabbitMq((context, cfg) =>
+    {
+        cfg.ConfigureEndpoints(context); // Configure RabbitMQ endpoints
+    });
+});
 
 var app = builder.Build(); // Build the app.
 

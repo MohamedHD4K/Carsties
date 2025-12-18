@@ -4,6 +4,8 @@ using AuctionService.DTOs;
 using AuctionService.Entities;
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
+using Contracts;
+using MassTransit;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,13 +15,15 @@ namespace AuctionService.Controllers;
 [Route("api/auctions")]
 public class AuctionsController : ControllerBase
 {
-    private readonly AuctionDbContext _context; // Database context
-    private readonly IMapper _mapper; // AutoMapper instance
+    private readonly AuctionDbContext _context; // this will be used to interact with the database
+    private readonly IMapper _mapper; // this will be used for mapping entities to DTOs
 
-    public AuctionsController(AuctionDbContext context, IMapper mapper)
+    private readonly IPublishEndpoint _publishEndpoint; // this will be used to publish messages to the message broker
+    public AuctionsController(AuctionDbContext context, IMapper mapper, IPublishEndpoint publishEndpoint)
     {
         _context = context;
         _mapper = mapper;
+        _publishEndpoint = publishEndpoint;
     }
 
     [HttpGet]
@@ -55,11 +59,15 @@ public class AuctionsController : ControllerBase
 
         _context.Auctions.Add(auction);
 
+        var newAuction = _mapper.Map<AuctionDto>(auction); // Map the created auction to AuctionDto
+
         var result = await _context.SaveChangesAsync() > 0;
+
+        await _publishEndpoint.Publish(_mapper.Map<AuctionCreated>(newAuction));
 
         if (!result) return BadRequest("Could not save changes to the database.");
 
-        return CreatedAtAction(nameof(GetAuctionById), new { auction.id }, _mapper.Map<AuctionDto>(auction));
+        return CreatedAtAction(nameof(GetAuctionById), new { auction.id }, newAuction);
     }
 
     [HttpPut("{id}")]
@@ -81,6 +89,10 @@ public class AuctionsController : ControllerBase
 
         var result = await _context.SaveChangesAsync() > 0;
 
+        await _publishEndpoint.Publish(_mapper.Map<AuctionUpdated>(auction));
+        // _mapper.Map<AuctionCreated>(auction) => هذه تقوم بتحويل كائن المزاد الحالي إلى كائن من نوع AuctionCreated باستخدام AutoMapper.
+        // auction => هذا هو كائن المزاد الحالي الذي تم تحديثه 
+
         if (!result) return BadRequest("Could not update the auction.");
 
         return Ok();
@@ -98,6 +110,8 @@ public class AuctionsController : ControllerBase
         _context.Auctions.Remove(auction);
 
         var result = await _context.SaveChangesAsync() > 0;
+
+        await _publishEndpoint.Publish(_mapper.Map<AuctionDeleted>(auction));
 
         if (!result) return BadRequest("Could not delete the auction.");
 

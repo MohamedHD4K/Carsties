@@ -1,21 +1,34 @@
 services:
   mongodb:
     image: mongo
+    container_name: mongodb
     environment:
-      - MONGO_INITDB_ROOT_USERNAME=root
-      - MONGO_INITDB_ROOT_PASSWORD=mongopw
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: mongopw
     ports:
       - "27017:27017"
     volumes:
-      - /data/db
+      - mongo_data:/data/db
+
   postgres:
-    image: postgres
+    image: postgres:18
+    container_name: postgres
     environment:
-      POSTGRES_PASSWORD: 123456
       POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 123456
       POSTGRES_DB: auctions
     ports:
       - "5432:5432"
     volumes:
-      - /var/lib/postgresql/data
-  
+      - postgres_data:/var/lib/postgresql
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+volumes:
+  mongo_data:
+  postgres_data:

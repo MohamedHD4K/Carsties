@@ -1,5 +1,6 @@
 using AuctionService.Data;
 using MassTransit;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args); // Create a builder for the web application.
@@ -16,9 +17,9 @@ builder.Services.AddMassTransit(x =>
 {
     x.AddEntityFrameworkOutbox<AuctionDbContext>(o =>
     {
-       o.QueryDelay = TimeSpan.FromSeconds(10); // Set the query delay for the outbox
-       o.UsePostgres(); // Use PostgreSQL for the outbox
-       o.UseBusOutbox(); // Enable bus outbox 
+        o.QueryDelay = TimeSpan.FromSeconds(10); // Set the query delay for the outbox
+        o.UsePostgres(); // Use PostgreSQL for the outbox
+        o.UseBusOutbox(); // Enable bus outbox 
     });
 
     x.AddConsumersFromNamespaceContaining<AuctionService.Consumers.AuctionCreatedFaultConsumer>(); // Register consumers from the specified namespace
@@ -29,6 +30,15 @@ builder.Services.AddMassTransit(x =>
     {
         cfg.ConfigureEndpoints(context); // Configure RabbitMQ endpoints
     });
+});
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).
+    AddJwtBearer(options =>
+{
+    options.Authority = builder.Configuration["IdentityServerUrl"]; // Set the authority for JWT validation
+    options.Audience = builder.Configuration["Authentication:Audience"]; // Set the audience for JWT validation
+    options.RequireHttpsMetadata = false; // Disable HTTPS metadata requirement (for development purposes)
+    options.TokenValidationParameters.ValidateAudience = false; // Disable audience validation
+    options.TokenValidationParameters.NameClaimType = "username"; // Enable issuer validation
 });
 
 var app = builder.Build(); // Build the app.

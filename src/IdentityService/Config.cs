@@ -22,7 +22,7 @@ public static class Config
         {
             new Client
             {
-               ClientId = "postman",
+                ClientId = "postman",
                 ClientName = "Postman",
                 AllowedScopes = { "openid", "profile", "auctionApp" },
                 RedirectUris = { "https://www.getpostman.com/oauth2/callback" },
@@ -30,5 +30,17 @@ public static class Config
                 AllowedGrantTypes = { GrantType.ResourceOwnerPassword},
             },
 
+            new Client
+            {
+                ClientId = "nextApp",
+                ClientName = "nextApp",
+                ClientSecrets = { new Secret("secret".Sha256()) },
+                AllowedGrantTypes = GrantTypes.CodeAndClientCredentials,
+                RedirectUris = { "https://localhost:3000/api/auth/callback/id-server" },
+                RequirePkce = false,
+                AllowOfflineAccess = true,
+                AllowedScopes = { "openid", "profile", "auctionApp" },
+                AccessTokenLifetime = 3600 * 24 * 30, // 30 days
+            },
         };
 }
